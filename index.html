@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Use Case Identifier</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+    min-height:100vh;
+    background:linear-gradient(135deg,#2a1610 0%,#3e231a 30%,#2d1a12 60%,#1e120c 100%);
+    color:#f0e8e4;
+    overflow-x:hidden;
+  }
+  body::before{
+    content:'';position:fixed;top:-50%;left:-50%;width:200%;height:200%;
+    background:radial-gradient(circle at 30% 40%,rgba(229,92,36,.1) 0%,transparent 50%),
+               radial-gradient(circle at 70% 60%,rgba(62,35,26,.15) 0%,transparent 50%);
+    animation:bgMove 20s ease-in-out infinite alternate;z-index:0;
+  }
+  @keyframes bgMove{0%{transform:translate(0,0)}100%{transform:translate(-5%,3%)}}
+
+  .container{max-width:720px;margin:0 auto;padding:30px 20px;position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;justify-content:center}
+
+  /* Header */
+  .header{text-align:center;margin-bottom:32px}
+  .header h1{font-size:1.8rem;font-weight:700;background:linear-gradient(135deg,#e55c24,#f0a070,#e56a39);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:6px}
+  .header p{color:#b8a49a;font-size:.95rem}
+
+  /* Progress */
+  .progress-bar{display:flex;align-items:center;gap:0;margin-bottom:36px;padding:0 10px}
+  .progress-step{flex:1;display:flex;align-items:center}
+  .progress-dot{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:600;
+    background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.1);color:#8a7068;transition:all .4s ease;flex-shrink:0}
+  .progress-dot.active{background:linear-gradient(135deg,#e55c24,#e56a39);border-color:transparent;color:#fff;box-shadow:0 0 20px rgba(229,92,36,.4)}
+  .progress-dot.done{background:#e55c24;border-color:transparent;color:#fff}
+  .progress-line{flex:1;height:2px;background:rgba(255,255,255,.08);margin:0 4px;transition:background .4s}
+  .progress-line.done{background:linear-gradient(90deg,#e55c24,#e56a39)}
+
+  /* Card */
+  .card{
+    background:rgba(255,255,255,.06);
+    backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+    border:1px solid rgba(255,255,255,.08);
+    border-radius:20px;
+    padding:36px 32px;
+    box-shadow:0 8px 32px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.05);
+    transition:opacity .35s ease,transform .35s ease;
+  }
+  .card.fade-out{opacity:0;transform:translateY(20px)}
+  .card h2{font-size:1.25rem;font-weight:600;margin-bottom:6px;color:#f0e8e4}
+  .card .subtitle{color:#b8a49a;font-size:.85rem;margin-bottom:24px}
+
+  /* Options grid */
+  .options{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+  .option{
+    padding:14px 16px;border-radius:12px;cursor:pointer;
+    background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);
+    transition:all .25s ease;font-size:.9rem;text-align:center;
+    display:flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .option:hover{background:rgba(229,92,36,.15);border-color:rgba(229,92,36,.35);transform:translateY(-1px)}
+  .option.selected{background:rgba(229,92,36,.25);border-color:#e55c24;color:#fff;box-shadow:0 0 16px rgba(229,92,36,.2)}
+  .option .icon{font-size:1.15rem}
+
+  /* Multi-select chips */
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{
+    padding:10px 16px;border-radius:30px;cursor:pointer;font-size:.85rem;
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);
+    transition:all .25s ease;
+  }
+  .chip:hover{background:rgba(229,106,57,.15);border-color:rgba(229,106,57,.35)}
+  .chip.selected{background:rgba(229,92,36,.25);border-color:#e55c24;color:#fff}
+
+  /* Radio group */
+  .radio-group{display:flex;flex-direction:column;gap:10px;margin-bottom:20px}
+  .radio-group label{font-size:.85rem;color:#b8a49a;font-weight:600;margin-bottom:2px}
+  .radio-options{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+  .radio-opt{
+    padding:12px 14px;border-radius:10px;cursor:pointer;font-size:.85rem;text-align:center;
+    background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);transition:all .25s ease;
+  }
+  .radio-opt:hover{background:rgba(229,106,57,.12);border-color:rgba(229,106,57,.3)}
+  .radio-opt.selected{background:rgba(229,92,36,.22);border-color:#e56a39;color:#fff}
+
+  /* Navigation */
+  .nav{display:flex;justify-content:space-between;margin-top:28px;gap:12px}
+  .btn{
+    padding:12px 28px;border-radius:12px;border:none;cursor:pointer;font-size:.9rem;font-weight:600;
+    transition:all .3s ease;
+  }
+  .btn-back{background:rgba(255,255,255,.08);color:#b8a49a}
+  .btn-back:hover{background:rgba(255,255,255,.12);color:#f0e8e4}
+  .btn-next{
+    background:linear-gradient(135deg,#e55c24,#e56a39);color:#fff;
+    box-shadow:0 4px 16px rgba(229,92,36,.3);margin-left:auto;
+  }
+  .btn-next:hover{transform:translateY(-1px);box-shadow:0 6px 24px rgba(229,92,36,.45)}
+  .btn-next:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none}
+
+  /* Results */
+  .results-grid{display:flex;flex-direction:column;gap:16px}
+  .result-card{
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);
+    border-radius:16px;padding:24px;transition:all .3s ease;
+  }
+  .result-card:hover{background:rgba(255,255,255,.08);transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+  .result-header{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+  .result-icon{font-size:1.6rem}
+  .result-title{font-size:1.05rem;font-weight:600;color:#f0e8e4}
+  .result-desc{color:#b8a49a;font-size:.88rem;line-height:1.55;margin-bottom:14px}
+  .result-tags{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+  .tag{padding:4px 12px;border-radius:20px;font-size:.75rem;font-weight:600}
+  .tag-high{background:rgba(229,92,36,.18);color:#f0854a;border:1px solid rgba(229,92,36,.3)}
+  .tag-medium{background:rgba(240,160,112,.12);color:#f0a070;border:1px solid rgba(240,160,112,.25)}
+  .tag-low{background:rgba(180,140,120,.12);color:#c8a898;border:1px solid rgba(180,140,120,.2)}
+  .tag-complexity{background:rgba(148,66,34,.15);color:#d08060;border:1px solid rgba(148,66,34,.25)}
+  .result-note{font-size:.8rem;color:#8a7068;font-style:italic;border-top:1px solid rgba(255,255,255,.06);padding-top:10px}
+
+  .cta-section{text-align:center;margin-top:32px}
+  .cta-section p{color:#b8a49a;margin-bottom:16px;font-size:.95rem}
+  .btn-cta{
+    display:inline-block;padding:16px 40px;border-radius:14px;border:none;cursor:pointer;
+    font-size:1rem;font-weight:700;text-decoration:none;
+    background:linear-gradient(135deg,#e55c24,#e56a39,#f0854a);color:#fff;
+    box-shadow:0 6px 24px rgba(229,92,36,.4);transition:all .3s ease;
+  }
+  .btn-cta:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(229,92,36,.55)}
+
+  .restart{text-align:center;margin-top:20px}
+  .restart a{color:#8a7068;font-size:.85rem;cursor:pointer;text-decoration:underline}
+  .restart a:hover{color:#b8a49a}
+
+  /* Summary bar */
+  .summary-bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px}
+  .summary-tag{padding:4px 10px;border-radius:8px;font-size:.72rem;background:rgba(229,92,36,.12);color:#f0854a;border:1px solid rgba(229,92,36,.2)}
+
+  @media(max-width:500px){
+    .container{padding:20px 14px}
+    .card{padding:24px 18px}
+    .options{grid-template-columns:1fr 1fr}
+    .radio-options{grid-template-columns:1fr 1fr}
+    .header h1{font-size:1.4rem}
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>AI Use Case Identifier</h1>
+    <p>Answer a few questions to discover the best AI opportunities for your organisation</p>
+  </div>
+
+  <div class="progress-bar" id="progressBar"></div>
+
+  <div class="card" id="wizard"></div>
+</div>
+
+<script>
+const STEPS = [
+  {
+    id:'sector', title:'What sector are you in?', subtitle:'Select your primary industry',
+    type:'single',
+    options:[
+      {v:'healthcare',l:'Healthcare',i:'🏥'},
+      {v:'finance',l:'Finance & Banking',i:'🏦'},
+      {v:'legal',l:'Legal',i:'⚖️'},
+      {v:'manufacturing',l:'Manufacturing',i:'🏭'},
+      {v:'retail',l:'Retail & E-commerce',i:'🛒'},
+      {v:'education',l:'Education',i:'🎓'},
+      {v:'government',l:'Government & Public',i:'🏛️'},
+      {v:'technology',l:'Technology',i:'💻'},
+      {v:'energy',l:'Energy & Utilities',i:'⚡'},
+      {v:'professional',l:'Professional Services',i:'💼'}
+    ]
+  },
+  {
+    id:'role', title:'What is your role?', subtitle:'Select the closest match to your profession',
+    type:'single',
+    options:[
+      {v:'executive',l:'Executive / C-suite',i:'👔'},
+      {v:'operations',l:'Operations Manager',i:'📊'},
+      {v:'it',l:'IT / Technology',i:'🖥️'},
+      {v:'data',l:'Data / Analytics',i:'📉'},
+      {v:'hr',l:'HR / People',i:'👥'},
+      {v:'marketing',l:'Marketing / Sales',i:'📣'},
+      {v:'legal',l:'Legal / Compliance',i:'📜'},
+      {v:'finance',l:'Finance / Accounting',i:'💰'},
+      {v:'rnd',l:'R&D / Product',i:'🔬'},
+      {v:'engineering',l:'Engineering',i:'🔧'},
+      {v:'project',l:'Project / Programme Mgr',i:'📋'},
+      {v:'procurement',l:'Procurement / Supply Chain',i:'🔗'},
+      {v:'clinical',l:'Clinical / Medical',i:'🩺'},
+      {v:'risk',l:'Risk / Audit',i:'🛡️'},
+      {v:'customer',l:'Customer Service',i:'🎧'},
+      {v:'design',l:'Design / Creative',i:'🎨'},
+      {v:'consulting',l:'Consulting / Advisory',i:'💡'},
+      {v:'comms',l:'Communications / PR',i:'📢'},
+      {v:'admin',l:'Administration / Office',i:'🗂️'},
+      {v:'quality',l:'Quality / Safety',i:'✅'},
+      {v:'logistics',l:'Logistics / Warehouse',i:'📦'},
+      {v:'other',l:'Other',i:'🔹'}
+    ]
+  },
+  {
+    id:'workflow', title:'Which workflow do you most want to improve?', subtitle:'Select your primary focus area',
+    type:'single',
+    options:[
+      {v:'documents',l:'Document Processing',i:'📄'},
+      {v:'customer_interaction',l:'Customer Interaction',i:'💬'},
+      {v:'data_analysis',l:'Data Analysis & Reporting',i:'📈'},
+      {v:'decision',l:'Decision Support',i:'🎯'},
+      {v:'content',l:'Content Creation',i:'✍️'},
+      {v:'quality',l:'Quality Control',i:'✅'},
+      {v:'recruitment',l:'Recruitment & Talent',i:'🔍'},
+      {v:'supply_chain',l:'Supply Chain',i:'🚛'},
+      {v:'risk',l:'Risk Management',i:'🛡️'},
+      {v:'automation',l:'Process Automation',i:'⚙️'}
+    ]
+  },
+  {
+    id:'regulation', title:'What regulations apply to you?', subtitle:'Select all that apply',
+    type:'multi',
+    options:[
+      {v:'gdpr',l:'GDPR'},
+      {v:'ccpa',l:'CCPA / CPRA'},
+      {v:'hipaa',l:'HIPAA'},
+      {v:'sox',l:'SOX'},
+      {v:'pci_dss',l:'PCI DSS'},
+      {v:'iso27001',l:'ISO 27001'},
+      {v:'iso42001',l:'ISO 42001 (AI)'},
+      {v:'iso9001',l:'ISO 9001'},
+      {v:'fda',l:'FDA'},
+      {v:'fca',l:'FCA'},
+      {v:'mifid',l:'MiFID II'},
+      {v:'dora',l:'DORA'},
+      {v:'nis2',l:'NIS2'},
+      {v:'ai_act',l:'EU AI Act'},
+      {v:'aml_kyc',l:'AML / KYC'},
+      {v:'basel',l:'Basel III / IV'},
+      {v:'ferpa',l:'FERPA'},
+      {v:'coppa',l:'COPPA'},
+      {v:'pipeda',l:'PIPEDA'},
+      {v:'lgpd',l:'LGPD (Brazil)'},
+      {v:'uk_dpa',l:'UK DPA 2018'},
+      {v:'nist',l:'NIST AI RMF'},
+      {v:'mdr',l:'MDR / MDD (Medical Devices)'},
+      {v:'reach',l:'REACH / RoHS'},
+      {v:'osha',l:'OSHA'},
+      {v:'industry',l:'Other industry-specific'},
+      {v:'none',l:'None / Unsure'}
+    ]
+  },
+  {
+    id:'constraints', title:'What constraints do you face?', subtitle:'Select all that apply',
+    type:'multi',
+    options:[
+      {v:'budget',l:'Limited budget'},{v:'legacy',l:'Legacy systems'},
+      {v:'privacy',l:'Data privacy concerns'},{v:'team',l:'Limited technical team'},
+      {v:'timeline',l:'Tight timeline'},{v:'change',l:'Change management resistance'},
+      {v:'data_quality',l:'Data quality issues'},{v:'scale',l:'Scalability needs'}
+    ]
+  },
+  {
+    id:'maturity', title:'AI maturity & data readiness', subtitle:'Help us understand where you are today',
+    type:'dual-radio',
+    groups:[
+      {
+        label:'AI Maturity',
+        name:'ai_maturity',
+        options:[
+          {v:'none',l:'No AI experience'},{v:'exploring',l:'Exploring'},
+          {v:'pilots',l:'Some pilots running'},{v:'production',l:'AI in production'}
+        ]
+      },
+      {
+        label:'Data Readiness',
+        name:'data_readiness',
+        options:[
+          {v:'paper',l:'Mostly paper / manual'},{v:'some_digital',l:'Some digital'},
+          {v:'structured',l:'Well-structured digital'},{v:'warehouse',l:'Data warehouse / lake'}
+        ]
+      }
+    ]
+  }
+];
+
+/* ─── Use Case Database ─── */
+const USE_CASES = [
+  {id:'doc_extraction',name:'Intelligent Document Extraction',icon:'📄',
+   desc:'Automatically extract, classify and route information from invoices, contracts, forms, and correspondence using AI. Reduces manual data entry by up to 80% and cuts processing time significantly.',
+   sectors:['finance','legal','healthcare','government','professional'],
+   roles:['operations','finance','legal','it','admin','data','procurement'],
+   workflows:['documents','automation'],
+   complexity:'Low',
+   constraints_bonus:['budget','timeline'],
+   constraints_penalty:['data_quality'],
+   maturity_min:'none'},
+
+  {id:'chatbot',name:'AI-Powered Customer Support',icon:'🤖',
+   desc:'Deploy conversational AI to handle common customer queries 24/7, escalating complex issues to human agents. Typically resolves 40-60% of queries without human intervention.',
+   sectors:['retail','technology','finance','education','energy'],
+   roles:['customer','operations','marketing','executive','comms'],
+   workflows:['customer_interaction','automation'],
+   complexity:'Medium',
+   constraints_bonus:['timeline'],
+   constraints_penalty:['change'],
+   maturity_min:'none'},
+
+  {id:'predictive_analytics',name:'Predictive Analytics & Forecasting',icon:'📊',
+   desc:'Use machine learning to forecast demand, revenue, churn, or operational metrics. Enables proactive decision-making with data-driven scenario planning.',
+   sectors:['retail','finance','manufacturing','energy','technology'],
+   roles:['executive','operations','finance','rnd','marketing','data','consulting','risk'],
+   workflows:['data_analysis','decision','risk'],
+   complexity:'Medium',
+   constraints_bonus:[],
+   constraints_penalty:['data_quality','legacy'],
+   maturity_min:'exploring'},
+
+  {id:'contract_review',name:'AI Contract Review & Analysis',icon:'📝',
+   desc:'Automatically review contracts for key clauses, risks, obligations, and deviations from standard terms. Reduces review time by 60-90% while improving consistency.',
+   sectors:['legal','finance','government','professional','healthcare'],
+   roles:['legal','executive','operations','procurement','consulting','risk'],
+   workflows:['documents','risk','decision'],
+   complexity:'Medium',
+   constraints_bonus:['timeline'],
+   constraints_penalty:[],
+   maturity_min:'none'},
+
+  {id:'content_gen',name:'AI Content Generation & Personalisation',icon:'✍️',
+   desc:'Generate marketing copy, reports, emails, and personalised communications at scale. Maintains brand voice while dramatically reducing content production time.',
+   sectors:['retail','technology','education','professional','finance'],
+   roles:['marketing','rnd','executive','customer','comms','design','consulting'],
+   workflows:['content','customer_interaction'],
+   complexity:'Low',
+   constraints_bonus:['budget','team','timeline'],
+   constraints_penalty:['privacy'],
+   maturity_min:'none'},
+
+  {id:'fraud_detection',name:'Fraud Detection & Anomaly Monitoring',icon:'🚨',
+   desc:'Real-time AI monitoring to detect fraudulent transactions, unusual patterns, and security threats. Reduces false positives while catching more genuine threats.',
+   sectors:['finance','retail','government','healthcare','technology'],
+   roles:['finance','it','operations','legal','risk','data'],
+   workflows:['risk','data_analysis','quality'],
+   complexity:'High',
+   constraints_bonus:[],
+   constraints_penalty:['data_quality','legacy','team'],
+   maturity_min:'exploring'},
+
+  {id:'recruitment_ai',name:'AI-Assisted Recruitment & Screening',icon:'🎯',
+   desc:'Automate CV screening, candidate matching, and initial assessments. Reduces time-to-hire while improving candidate quality and reducing unconscious bias.',
+   sectors:['professional','technology','healthcare','retail','finance','government'],
+   roles:['hr','executive','operations','consulting','admin'],
+   workflows:['recruitment','documents','decision'],
+   complexity:'Low',
+   constraints_bonus:['timeline','budget'],
+   constraints_penalty:['change'],
+   maturity_min:'none'},
+
+  {id:'quality_inspection',name:'AI Visual Quality Inspection',icon:'🔍',
+   desc:'Computer vision systems that detect defects, anomalies, and quality issues in real-time on production lines. Achieves 99%+ accuracy with consistent performance.',
+   sectors:['manufacturing','energy','healthcare'],
+   roles:['operations','rnd','it','engineering','quality'],
+   workflows:['quality','automation'],
+   complexity:'High',
+   constraints_bonus:[],
+   constraints_penalty:['budget','team','legacy'],
+   maturity_min:'pilots'},
+
+  {id:'supply_optimisation',name:'Supply Chain Optimisation',icon:'🚛',
+   desc:'AI-driven demand forecasting, inventory optimisation, and logistics planning. Reduces stockouts, minimises waste, and optimises delivery routes.',
+   sectors:['manufacturing','retail','energy'],
+   roles:['operations','executive','finance','procurement','logistics'],
+   workflows:['supply_chain','data_analysis','decision'],
+   complexity:'High',
+   constraints_bonus:[],
+   constraints_penalty:['data_quality','legacy'],
+   maturity_min:'exploring'},
+
+  {id:'sentiment',name:'Sentiment Analysis & Voice of Customer',icon:'💬',
+   desc:'Analyse customer feedback, reviews, social media, and support tickets to identify trends, issues, and opportunities. Provides real-time pulse on customer satisfaction.',
+   sectors:['retail','technology','finance','healthcare','education'],
+   roles:['marketing','customer','executive','rnd','comms','data'],
+   workflows:['customer_interaction','data_analysis','content'],
+   complexity:'Low',
+   constraints_bonus:['budget','timeline'],
+   constraints_penalty:[],
+   maturity_min:'none'},
+
+  {id:'knowledge_mgmt',name:'AI Knowledge Base & Search',icon:'🧠',
+   desc:'Intelligent internal knowledge management that understands natural language queries. Surfaces relevant policies, procedures, and expertise across your organisation.',
+   sectors:['technology','professional','government','healthcare','legal','education'],
+   roles:['it','operations','executive','hr','customer','consulting','admin','project'],
+   workflows:['documents','customer_interaction','decision'],
+   complexity:'Medium',
+   constraints_bonus:['team'],
+   constraints_penalty:['data_quality'],
+   maturity_min:'none'},
+
+  {id:'process_mining',name:'Process Mining & Optimisation',icon:'⚙️',
+   desc:'AI analyses your actual business processes from system logs to identify bottlenecks, deviations, and automation opportunities. Data-driven process improvement.',
+   sectors:['manufacturing','finance','government','professional','healthcare'],
+   roles:['operations','executive','it','finance','data','consulting','project'],
+   workflows:['automation','data_analysis','decision'],
+   complexity:'Medium',
+   constraints_bonus:[],
+   constraints_penalty:['legacy','data_quality'],
+   maturity_min:'exploring'},
+
+  {id:'medical_imaging',name:'Medical Imaging & Diagnostics AI',icon:'🏥',
+   desc:'AI-assisted analysis of medical images (X-rays, MRIs, pathology slides) to support clinical decision-making. Enhances accuracy and speed of diagnosis.',
+   sectors:['healthcare'],
+   roles:['rnd','operations','it','executive','clinical'],
+   workflows:['quality','decision','data_analysis'],
+   complexity:'High',
+   constraints_bonus:[],
+   constraints_penalty:['budget','team'],
+   maturity_min:'pilots'},
+
+  {id:'risk_scoring',name:'Automated Risk Scoring & Compliance',icon:'🛡️',
+   desc:'AI models that continuously assess risk levels for credit, operational, regulatory, or vendor risks. Automates compliance checks and generates audit-ready reports.',
+   sectors:['finance','legal','government','healthcare','energy'],
+   roles:['legal','finance','executive','operations','risk','consulting','data'],
+   workflows:['risk','decision','data_analysis','documents'],
+   complexity:'Medium',
+   constraints_bonus:[],
+   constraints_penalty:['data_quality'],
+   maturity_min:'exploring'},
+
+  {id:'personalisation',name:'Hyper-Personalisation Engine',icon:'🎁',
+   desc:'AI-driven personalisation of product recommendations, pricing, offers, and experiences in real-time. Increases conversion rates and customer lifetime value.',
+   sectors:['retail','technology','education','finance'],
+   roles:['marketing','executive','rnd','customer','data','design'],
+   workflows:['customer_interaction','data_analysis','content'],
+   complexity:'Medium',
+   constraints_bonus:[],
+   constraints_penalty:['privacy','data_quality'],
+   maturity_min:'exploring'},
+
+  {id:'energy_optimisation',name:'Energy & Resource Optimisation',icon:'⚡',
+   desc:'AI-controlled systems that optimise energy consumption, predict maintenance needs, and reduce waste across facilities and operations.',
+   sectors:['energy','manufacturing','government'],
+   roles:['operations','executive','it','finance','engineering'],
+   workflows:['automation','data_analysis','decision'],
+   complexity:'High',
+   constraints_bonus:[],
+   constraints_penalty:['budget','legacy'],
+   maturity_min:'pilots'},
+
+  {id:'meeting_assistant',name:'AI Meeting & Communication Assistant',icon:'📅',
+   desc:'Automatically transcribe, summarise, and extract action items from meetings. Drafts follow-up emails and updates project trackers. Quick win for any organisation.',
+   sectors:['technology','professional','finance','legal','education','government','healthcare','retail','manufacturing','energy'],
+   roles:['executive','operations','marketing','hr','rnd','it','finance','legal','customer','project','consulting','comms','admin','other'],
+   workflows:['documents','content','automation'],
+   complexity:'Low',
+   constraints_bonus:['budget','timeline','team'],
+   constraints_penalty:[],
+   maturity_min:'none'},
+
+  {id:'data_entry',name:'Automated Data Entry & Validation',icon:'📋',
+   desc:'AI extracts and validates data from various sources (emails, PDFs, images, forms) and populates your systems automatically. Eliminates repetitive data entry tasks.',
+   sectors:['finance','healthcare','government','legal','professional','retail'],
+   roles:['operations','finance','it','hr','admin','data'],
+   workflows:['documents','automation','quality'],
+   complexity:'Low',
+   constraints_bonus:['budget','timeline','team'],
+   constraints_penalty:['data_quality'],
+   maturity_min:'none'},
+
+  {id:'code_assistant',name:'AI Code & Development Assistant',icon:'💻',
+   desc:'AI tools that help developers write, review, debug, and document code faster. Accelerates development velocity and improves code quality.',
+   sectors:['technology','finance','retail'],
+   roles:['it','rnd','engineering','data'],
+   workflows:['content','quality','automation'],
+   complexity:'Low',
+   constraints_bonus:['timeline','team'],
+   constraints_penalty:[],
+   maturity_min:'none'},
+
+  {id:'report_gen',name:'Automated Report Generation',icon:'📑',
+   desc:'AI compiles data from multiple sources, generates narrative insights, and produces formatted reports (financial, compliance, operational) automatically.',
+   sectors:['finance','government','healthcare','professional','legal','education'],
+   roles:['finance','executive','operations','legal','rnd','data','risk','consulting','admin'],
+   workflows:['data_analysis','documents','content','automation'],
+   complexity:'Low',
+   constraints_bonus:['budget','timeline'],
+   constraints_penalty:['data_quality'],
+   maturity_min:'none'},
+
+  {id:'predictive_maintenance',name:'Predictive Maintenance',icon:'🔧',
+   desc:'AI monitors equipment sensor data to predict failures before they happen. Reduces unplanned downtime by 30-50% and extends asset lifespan.',
+   sectors:['manufacturing','energy'],
+   roles:['operations','it','executive','engineering','quality'],
+   workflows:['quality','data_analysis','automation'],
+   complexity:'High',
+   constraints_bonus:[],
+   constraints_penalty:['budget','team','legacy'],
+   maturity_min:'pilots'},
+
+  {id:'translation',name:'AI Translation & Localisation',icon:'🌍',
+   desc:'Real-time translation of documents, communications, and content across languages. Maintains context and terminology consistency for global operations.',
+   sectors:['retail','technology','government','education','professional'],
+   roles:['marketing','customer','operations','executive','comms','design'],
+   workflows:['content','customer_interaction','documents'],
+   complexity:'Low',
+   constraints_bonus:['budget','timeline'],
+   constraints_penalty:[],
+   maturity_min:'none'},
+
+  {id:'claims_processing',name:'AI Claims & Application Processing',icon:'📨',
+   desc:'Automate the intake, verification, and routing of insurance claims, loan applications, or benefit requests. Reduces processing time from days to minutes.',
+   sectors:['finance','healthcare','government'],
+   roles:['operations','finance','customer','it','admin'],
+   workflows:['documents','automation','decision'],
+   complexity:'Medium',
+   constraints_bonus:['timeline'],
+   constraints_penalty:['legacy'],
+   maturity_min:'exploring'},
+
+  {id:'learning_platform',name:'AI-Powered Adaptive Learning',icon:'🎓',
+   desc:'Personalised training and onboarding that adapts to each learner. AI identifies knowledge gaps and adjusts content difficulty and pace in real-time.',
+   sectors:['education','technology','healthcare','professional'],
+   roles:['hr','rnd','executive','operations','consulting','project'],
+   workflows:['content','customer_interaction','decision'],
+   complexity:'Medium',
+   constraints_bonus:[],
+   constraints_penalty:['budget'],
+   maturity_min:'exploring'},
+
+  {id:'pricing_optimisation',name:'Dynamic Pricing & Revenue Optimisation',icon:'💲',
+   desc:'AI-driven pricing that responds to market conditions, demand patterns, and competitive landscape in real-time. Maximises margins while staying competitive.',
+   sectors:['retail','energy','finance','technology'],
+   roles:['executive','marketing','finance','rnd','data'],
+   workflows:['data_analysis','decision','automation'],
+   complexity:'High',
+   constraints_bonus:[],
+   constraints_penalty:['data_quality','legacy'],
+   maturity_min:'pilots'},
+
+  {id:'clinical_decision',name:'Clinical Decision Support',icon:'🩺',
+   desc:'AI assists clinicians with diagnosis suggestions, treatment recommendations, drug interaction alerts, and evidence-based care pathways. Improves patient outcomes and reduces diagnostic errors.',
+   sectors:['healthcare'],
+   roles:['clinical','rnd','executive','it'],
+   workflows:['decision','quality','data_analysis'],
+   complexity:'High',
+   constraints_bonus:[],
+   constraints_penalty:['budget','team'],
+   maturity_min:'pilots'},
+
+  {id:'vendor_risk',name:'AI Vendor & Third-Party Risk Management',icon:'🔗',
+   desc:'Continuously monitor and score vendor risk across financial stability, cybersecurity, compliance, and ESG factors. Automates due diligence and ongoing surveillance.',
+   sectors:['finance','government','healthcare','professional','legal'],
+   roles:['procurement','risk','legal','operations','consulting'],
+   workflows:['risk','documents','decision'],
+   complexity:'Medium',
+   constraints_bonus:[],
+   constraints_penalty:['data_quality'],
+   maturity_min:'exploring'},
+
+  {id:'project_ai',name:'AI Project & Resource Planning',icon:'📋',
+   desc:'AI-powered project planning that predicts timelines, identifies resource conflicts, and flags risks before they become issues. Optimises team allocation across portfolios.',
+   sectors:['technology','professional','manufacturing','government'],
+   roles:['project','executive','operations','consulting','engineering'],
+   workflows:['decision','data_analysis','automation'],
+   complexity:'Medium',
+   constraints_bonus:['timeline'],
+   constraints_penalty:['data_quality'],
+   maturity_min:'exploring'},
+
+  {id:'creative_design',name:'AI-Assisted Design & Creative Tools',icon:'🎨',
+   desc:'AI tools for generating visual concepts, layouts, image editing, and design variations. Accelerates creative workflows while maintaining brand consistency.',
+   sectors:['retail','technology','education','professional'],
+   roles:['design','marketing','comms','rnd'],
+   workflows:['content','automation'],
+   complexity:'Low',
+   constraints_bonus:['budget','timeline','team'],
+   constraints_penalty:[],
+   maturity_min:'none'},
+
+  {id:'warehouse_automation',name:'Warehouse & Logistics AI',icon:'📦',
+   desc:'AI-optimised warehouse operations including pick path optimisation, demand-driven slotting, autonomous inventory counting, and delivery route planning.',
+   sectors:['retail','manufacturing'],
+   roles:['logistics','operations','procurement','executive'],
+   workflows:['supply_chain','automation','quality'],
+   complexity:'High',
+   constraints_bonus:[],
+   constraints_penalty:['budget','legacy'],
+   maturity_min:'pilots'},
+
+  {id:'regulatory_monitoring',name:'Regulatory Change Monitoring',icon:'📰',
+   desc:'AI continuously scans regulatory sources, news, and government publications to identify upcoming changes that affect your business. Provides impact assessments and action recommendations.',
+   sectors:['finance','legal','healthcare','government','energy'],
+   roles:['legal','risk','executive','consulting','operations'],
+   workflows:['risk','documents','decision'],
+   complexity:'Medium',
+   constraints_bonus:['timeline'],
+   constraints_penalty:[],
+   maturity_min:'exploring'}
+];
+
+/* ─── State ─── */
+let currentStep = 0;
+const answers = {};
+
+/* ─── Render ─── */
+function renderProgress(){
+  const bar = document.getElementById('progressBar');
+  let html = '';
+  for(let i=0;i<STEPS.length;i++){
+    const cls = i < currentStep ? 'done' : i === currentStep ? 'active' : '';
+    html += `<div class="progress-step"><div class="progress-dot ${cls}">${i<currentStep?'✓':i+1}</div>`;
+    if(i < STEPS.length-1) html += `<div class="progress-line ${i<currentStep?'done':''}"></div>`;
+    html += '</div>';
+  }
+  bar.innerHTML = html;
+}
+
+function renderStep(){
+  const step = STEPS[currentStep];
+  const card = document.getElementById('wizard');
+  card.classList.add('fade-out');
+
+  setTimeout(()=>{
+    let html = `<h2>${step.title}</h2><p class="subtitle">${step.subtitle}</p>`;
+
+    if(step.type === 'single'){
+      html += '<div class="options">';
+      step.options.forEach(o=>{
+        const sel = answers[step.id] === o.v ? 'selected' : '';
+        html += `<div class="option ${sel}" onclick="selectSingle('${step.id}','${o.v}',this)"><span class="icon">${o.i}</span>${o.l}</div>`;
+      });
+      html += '</div>';
+    }
+    else if(step.type === 'multi'){
+      const vals = answers[step.id] || [];
+      html += '<div class="chips">';
+      step.options.forEach(o=>{
+        const sel = vals.includes(o.v) ? 'selected' : '';
+        html += `<div class="chip ${sel}" onclick="toggleMulti('${step.id}','${o.v}',this)">${o.l}</div>`;
+      });
+      html += '</div>';
+    }
+    else if(step.type === 'dual-radio'){
+      step.groups.forEach(g=>{
+        html += `<div class="radio-group"><label>${g.label}</label><div class="radio-options">`;
+        g.options.forEach(o=>{
+          const sel = answers[g.name] === o.v ? 'selected' : '';
+          html += `<div class="radio-opt ${sel}" onclick="selectRadio('${g.name}','${o.v}',this)">${o.l}</div>`;
+        });
+        html += '</div></div>';
+      });
+    }
+
+    html += '<div class="nav">';
+    if(currentStep > 0) html += '<button class="btn btn-back" onclick="prevStep()">← Back</button>';
+    html += `<button class="btn btn-next" id="nextBtn" onclick="nextStep()">${currentStep===STEPS.length-1?'See Results →':'Next →'}</button>`;
+    html += '</div>';
+
+    card.innerHTML = html;
+    card.classList.remove('fade-out');
+    updateNextBtn();
+  }, 300);
+}
+
+function selectSingle(id, val, el){
+  answers[id] = val;
+  el.parentElement.querySelectorAll('.option').forEach(o=>o.classList.remove('selected'));
+  el.classList.add('selected');
+  updateNextBtn();
+}
+
+function toggleMulti(id, val, el){
+  if(!answers[id]) answers[id] = [];
+  const idx = answers[id].indexOf(val);
+  if(idx > -1){ answers[id].splice(idx,1); el.classList.remove('selected'); }
+  else { answers[id].push(val); el.classList.add('selected'); }
+  updateNextBtn();
+}
+
+function selectRadio(name, val, el){
+  answers[name] = val;
+  el.parentElement.querySelectorAll('.radio-opt').forEach(o=>o.classList.remove('selected'));
+  el.classList.add('selected');
+  updateNextBtn();
+}
+
+function updateNextBtn(){
+  const btn = document.getElementById('nextBtn');
+  if(!btn) return;
+  const step = STEPS[currentStep];
+  let valid = false;
+  if(step.type === 'single') valid = !!answers[step.id];
+  else if(step.type === 'multi') valid = (answers[step.id] || []).length > 0;
+  else if(step.type === 'dual-radio') valid = step.groups.every(g=>!!answers[g.name]);
+  btn.disabled = !valid;
+}
+
+function nextStep(){
+  if(currentStep < STEPS.length-1){
+    currentStep++;
+    renderProgress();
+    renderStep();
+  } else {
+    showResults();
+  }
+}
+
+function prevStep(){
+  if(currentStep > 0){
+    currentStep--;
+    renderProgress();
+    renderStep();
+  }
+}
+
+/* ─── Scoring Engine ─── */
+function scoreUseCases(){
+  const maturityOrder = ['none','exploring','pilots','production'];
+  const userMaturity = maturityOrder.indexOf(answers.ai_maturity || 'none');
+
+  const scored = USE_CASES.map(uc => {
+    let score = 0;
+
+    // Sector match
+    if(uc.sectors.includes(answers.sector)) score += 30;
+    else if(uc.sectors.length >= 6) score += 10; // universal use cases
+
+    // Role match
+    if(uc.roles.includes(answers.role)) score += 25;
+
+    // Workflow match
+    if(uc.workflows.includes(answers.workflow)) score += 35;
+
+    // Constraint bonuses (easy to implement despite constraints)
+    const userConstraints = answers.constraints || [];
+    uc.constraints_bonus.forEach(c => { if(userConstraints.includes(c)) score += 5; });
+
+    // Constraint penalties
+    uc.constraints_penalty.forEach(c => { if(userConstraints.includes(c)) score -= 8; });
+
+    // Maturity check
+    const reqMaturity = maturityOrder.indexOf(uc.maturity_min);
+    if(userMaturity < reqMaturity) score -= 20;
+
+    // Data readiness
+    const dataOrder = ['paper','some_digital','structured','warehouse'];
+    const userData = dataOrder.indexOf(answers.data_readiness || 'paper');
+    if(uc.complexity === 'High' && userData < 2) score -= 10;
+    if(uc.complexity === 'Low' && userData >= 2) score += 5;
+
+    // Regulation awareness — boost use cases that align with regulatory needs
+    const regs = answers.regulation || [];
+    if(regs.includes('hipaa') && uc.sectors.includes('healthcare')) score += 5;
+    if(regs.includes('fda') && uc.sectors.includes('healthcare')) score += 3;
+    if(regs.includes('mdr') && uc.sectors.includes('healthcare')) score += 3;
+    if(regs.includes('fca') && uc.sectors.includes('finance')) score += 3;
+    if(regs.includes('mifid') && uc.sectors.includes('finance')) score += 3;
+    if(regs.includes('basel') && uc.sectors.includes('finance')) score += 3;
+    if(regs.includes('dora') && uc.sectors.includes('finance')) score += 3;
+    if(regs.includes('aml_kyc') && uc.workflows.includes('risk')) score += 5;
+    if(regs.includes('sox') && uc.workflows.includes('risk')) score += 3;
+    if(regs.includes('ai_act') && uc.complexity === 'High') score -= 3;
+    if(regs.includes('nist') && uc.workflows.includes('risk')) score += 3;
+    if((regs.includes('gdpr') || regs.includes('ccpa') || regs.includes('uk_dpa') || regs.includes('lgpd') || regs.includes('pipeda')) && userConstraints.includes('privacy')) {
+      if(uc.constraints_penalty.includes('privacy')) score -= 5;
+    }
+    // Heavily regulated environments boost compliance-related use cases
+    if(regs.length >= 3 && !regs.includes('none')){
+      if(uc.id === 'risk_scoring' || uc.id === 'regulatory_monitoring' || uc.id === 'vendor_risk') score += 10;
+    }
+
+    return { ...uc, score };
+  });
+
+  scored.sort((a,b) => b.score - a.score);
+  return scored.filter(uc => uc.score > 10).slice(0, 6);
+}
+
+function getRelevanceLabel(score){
+  if(score >= 60) return { text:'High Relevance', cls:'tag-high' };
+  if(score >= 35) return { text:'Good Fit', cls:'tag-medium' };
+  return { text:'Worth Exploring', cls:'tag-low' };
+}
+
+function buildConsiderations(uc){
+  const notes = [];
+  const regs = answers.regulation || [];
+  const constraints = answers.constraints || [];
+
+  // Regulation-specific guidance
+  const privacyRegs = ['gdpr','ccpa','uk_dpa','lgpd','pipeda'].filter(r=>regs.includes(r));
+  const finRegs = ['sox','fca','mifid','dora','basel','aml_kyc','pci_dss'].filter(r=>regs.includes(r));
+  const healthRegs = ['hipaa','fda','mdr'].filter(r=>regs.includes(r));
+  const aiRegs = ['ai_act','nist','iso42001'].filter(r=>regs.includes(r));
+  const secRegs = ['iso27001','nis2'].filter(r=>regs.includes(r));
+
+  if(privacyRegs.length > 0)
+    notes.push(`Requires data privacy compliance (${privacyRegs.map(r=>r.toUpperCase().replace('_',' ')).join(', ')}) — ensure data minimisation and consent handling.`);
+  if(finRegs.length > 0)
+    notes.push(`Financial regulation applies (${finRegs.map(r=>r.toUpperCase().replace('_',' ')).join(', ')}) — ensure audit trails and reporting controls.`);
+  if(healthRegs.length > 0)
+    notes.push(`Health regulation applies (${healthRegs.map(r=>r.toUpperCase()).join(', ')}) — patient data protection and clinical validation required.`);
+  if(aiRegs.length > 0)
+    notes.push(`AI-specific regulation applies (${aiRegs.map(r=>r.toUpperCase().replace('_',' ')).join(', ')}) — consider risk classification, transparency, and model governance.`);
+  if(secRegs.length > 0)
+    notes.push(`Security standards apply (${secRegs.map(r=>r.toUpperCase()).join(', ')}) — implement appropriate information security controls.`);
+  if(regs.includes('ferpa'))
+    notes.push('FERPA applies — protect student education records and limit data sharing.');
+  if(regs.includes('coppa'))
+    notes.push('COPPA applies — special protections required for children\'s data.');
+  if(regs.includes('osha'))
+    notes.push('OSHA applies — ensure workplace safety standards are maintained.');
+  if(regs.includes('reach'))
+    notes.push('REACH/RoHS applies — material and substance compliance tracking needed.');
+
+  // Constraint-specific guidance
+  if(constraints.includes('privacy') && uc.constraints_penalty.includes('privacy'))
+    notes.push('Pay special attention to data privacy requirements for this use case.');
+  if(constraints.includes('legacy') && uc.constraints_penalty.includes('legacy'))
+    notes.push('May require integration work with your legacy systems.');
+  if(constraints.includes('data_quality') && uc.constraints_penalty.includes('data_quality'))
+    notes.push('Consider a data quality improvement initiative first.');
+  if(constraints.includes('team') && uc.complexity === 'High')
+    notes.push('Consider partnering with an external AI vendor given team constraints.');
+  if(constraints.includes('budget') && uc.complexity === 'Low')
+    notes.push('Good fit for budget-conscious implementation — low complexity, high impact.');
+  if(constraints.includes('change'))
+    notes.push('Plan for change management and user adoption support.');
+
+  return notes.length ? notes.join(' ') : 'Well-suited for your current situation.';
+}
+
+/* ─── Results ─── */
+function showResults(){
+  const card = document.getElementById('wizard');
+  const bar = document.getElementById('progressBar');
+  card.classList.add('fade-out');
+
+  setTimeout(()=>{
+    bar.innerHTML = '';
+    const results = scoreUseCases();
+
+    // Build summary tags
+    const sectorLabel = (STEPS[0].options.find(o=>o.v===answers.sector)||{}).l || '';
+    const roleLabel = (STEPS[1].options.find(o=>o.v===answers.role)||{}).l || '';
+    const workflowLabel = (STEPS[2].options.find(o=>o.v===answers.workflow)||{}).l || '';
+
+    let html = '<h2>Your AI Use Case Recommendations</h2>';
+    html += '<p class="subtitle">Based on your profile, here are the best AI opportunities</p>';
+    html += '<div class="summary-bar">';
+    html += `<span class="summary-tag">${sectorLabel}</span>`;
+    html += `<span class="summary-tag">${roleLabel}</span>`;
+    html += `<span class="summary-tag">${workflowLabel}</span>`;
+    html += '</div>';
+
+    html += '<div class="results-grid">';
+    results.forEach(uc => {
+      const rel = getRelevanceLabel(uc.score);
+      const note = buildConsiderations(uc);
+      html += `
+        <div class="result-card">
+          <div class="result-header">
+            <span class="result-icon">${uc.icon}</span>
+            <span class="result-title">${uc.name}</span>
+          </div>
+          <p class="result-desc">${uc.desc}</p>
+          <div class="result-tags">
+            <span class="tag ${rel.cls}">${rel.text}</span>
+            <span class="tag tag-complexity">Complexity: ${uc.complexity}</span>
+          </div>
+          <p class="result-note">${note}</p>
+        </div>`;
+    });
+    html += '</div>';
+
+    html += `
+      <div class="cta-section">
+        <p>Ready to explore these opportunities? Let's talk about your AI journey.</p>
+        <a href="https://calendly.com/contact-qfg/firstcall-invite" target="_blank" rel="noopener" class="btn-cta">Book a Discovery Call →</a>
+      </div>
+      <div class="restart"><a onclick="restart()">↻ Start over with different answers</a></div>`;
+
+    card.innerHTML = html;
+    card.classList.remove('fade-out');
+    window.scrollTo({top:0,behavior:'smooth'});
+  }, 300);
+}
+
+function restart(){
+  currentStep = 0;
+  Object.keys(answers).forEach(k=>delete answers[k]);
+  renderProgress();
+  renderStep();
+}
+
+/* ─── Init ─── */
+renderProgress();
+renderStep();
+</script>
+</body>
+</html>
